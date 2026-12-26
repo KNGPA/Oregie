@@ -28,7 +28,7 @@ Si OBS reste rouge alors que le mot de passe est bon : ouvre `https://oregie.TON
 
 ## 3. Installer sur le téléphone et la tablette
 
-- **Android** : ouvre l'adresse dans Chrome, puis « Installer l'app ».
+- **Android** : installe `OregieView.apk` (voir « Application Android »), ou ouvre l'adresse dans Chrome, puis « Installer l'app ».
 - **iPhone / iPad** : ouvre l'adresse dans Safari, Partager, « Sur l'écran d'accueil ». Ouvre ensuite Orégie View **depuis son icône**, et seulement là, scanne le code.
 
 Dans OBS, « Afficher le code » ; dans l'app, « Scanner le code ». C'est mémorisé des deux côtés.
@@ -44,6 +44,12 @@ Dans OBS, « Afficher le code » ; dans l'app, « Scanner le code ». C'est mém
 - Le code de liaison donne le contrôle d'OBS. Ne le montre pas à l'antenne. Téléphone perdu : Réglages du panneau, « Délier tous les appareils ».
 - Le relais ne reçoit que des empreintes du code, mais les commandes et les images du moniteur passent par lui (chiffrées pendant le transport, pas de bout en bout).
 - Le mot de passe d'OBS reste sur la machine, et la clé de stream n'est pas lisible à distance.
+
+## Application Android
+
+Le dossier `android/` contient l'application. Elle affiche les écrans du relais et gère ce qui dépend du téléphone : caméra pour scanner, choix d'images, bouton Retour, écran toujours allumé. Quand le site est mis à jour, l'application l'est aussi, sans nouvel APK.
+
+L'adresse du relais est dans `android/res/values/valeurs.xml`. Si elle change, il faut refaire l'APK avec `android/construire.sh`, avec la même clé de signature. Cette clé n'est pas dans le dépôt et ne doit jamais y être.
 
 ## Pour un développeur
 

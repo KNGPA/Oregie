@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app">Orégie View</string>
+  <!-- Adresse du relais. À changer ici si le site déménage, puis refaire l'APK. -->
+  <string name="serveur">https://oregie.koffipaulandre.workers.dev</string>
+  <color name="fond">#ff191a1c</color>
+  <style name="Theme" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/fond</item>
+    <item name="android:colorPrimary">@color/fond</item>
+    <item name="android:colorAccent">#fff3b33d</item>
+    <item name="android:statusBarColor">@color/fond</item>
+    <item name="android:navigationBarColor">#ff222427</item>
+  </style>
+</resources>
