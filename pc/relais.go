@@ -31,6 +31,7 @@ var permis = func() map[string]bool {
 type appareil struct {
 	nom     string
 	niveaux bool
+	direct  *direct
 }
 type lienRelais struct {
 	mu        sync.Mutex // état
@@ -44,7 +45,7 @@ var reveilRelais = make(chan struct{}, 1)
 
 func bonjour() map[string]any {
 	e, pret := obs.Etat()
-	return map[string]any{"t": "bonjour", "nom": lireCfg().Nom, "obs": pret, "etat": e, "peutOuvrir": cheminObs() != ""}
+	return map[string]any{"t": "bonjour", "nom": lireCfg().Nom, "obs": pret, "etat": e, "peutOuvrir": cheminObs() != "", "direct": true}
 }
 
 func (r *lienRelais) brut(s string) {
@@ -61,17 +62,43 @@ func (r *lienRelais) brut(s string) {
 		ws.Close()
 	}
 }
-func (r *lienRelais) envoyer(a string, v any) {
-	if b, err := json.Marshal(v); err == nil {
+
+// Par la liaison directe si elle existe, sinon par le relais.
+func (r *lienRelais) envoyer(a string, v any) { r.livrer(a, v, false) }
+func (r *lienRelais) livrer(a string, v any, image bool) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return
+	}
+	r.mu.Lock()
+	var d *direct
+	if x := r.appareils[a]; x != nil {
+		d = x.direct
+	}
+	r.mu.Unlock()
+	if !d.envoyer(string(b), image) {
 		r.brut(a + "|" + string(b))
 	}
 }
 func (r *lienRelais) tous(v any) {
 	r.mu.Lock()
-	n := len(r.appareils)
+	ids, directs := []string{}, 0
+	for id, a := range r.appareils {
+		ids = append(ids, id)
+		if a.direct != nil {
+			directs++
+		}
+	}
 	r.mu.Unlock()
-	if n > 0 {
-		r.envoyer("*", v)
+	if len(ids) == 0 {
+		return
+	}
+	if directs == 0 {
+		r.parRelais("*", v)
+		return
+	}
+	for _, id := range ids {
+		r.envoyer(id, v)
 	}
 }
 func (r *lienRelais) veutNiveaux() bool {
@@ -150,8 +177,14 @@ func (r *lienRelais) connecter() error {
 		ws.Close()
 		r.mu.Lock()
 		r.ws = nil
+		vieux := r.appareils
 		r.appareils = map[string]*appareil{}
 		r.mu.Unlock()
+		for _, a := range vieux {
+			if a.direct != nil {
+				go a.direct.pc.Close()
+			}
+		}
 		obs.reabonner()
 	}()
 	go func() {
@@ -193,6 +226,9 @@ func (r *lienRelais) salon(s string) {
 	if json.Unmarshal([]byte(s), &m) != nil {
 		return
 	}
+	if m.Leave != "" {
+		r.fermerDirect(m.Leave, nil)
+	}
 	r.mu.Lock()
 	if m.Clients != nil {
 		r.appareils = map[string]*appareil{}
@@ -222,6 +258,7 @@ func (r *lienRelais) recevoir(de, corps string) {
 		I   int            `json:"i"`
 		Q   string         `json:"q"`
 		D   map[string]any `json:"d"`
+		S   string         `json:"s"`
 	}
 	if json.Unmarshal([]byte(corps), &m) != nil {
 		return
@@ -248,6 +285,8 @@ func (r *lienRelais) recevoir(de, corps string) {
 		a.niveaux = m.On
 		r.mu.Unlock()
 		obs.reabonner()
+	case m.T == "offre":
+		go r.repondreOffre(de, m.S)
 	case m.T == "ouvrir":
 		go func() {
 			mot := ""

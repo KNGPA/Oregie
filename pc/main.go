@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	version = "1.0.0"
+	version = "1.1.0"
 	adresse = "127.0.0.1:4466" // page de réglages, visible seulement depuis ce PC
 	alpha   = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 )

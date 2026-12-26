@@ -6,6 +6,8 @@ Contrôle OBS à distance depuis un téléphone ou une tablette, même depuis un
 
 Le PC n'a aucun port à ouvrir : c'est lui qui appelle le relais.
 
+Quand le réseau le permet, l'app et le PC se relient ensuite directement (WebRTC, chiffré) : l'app affiche alors « direct » à côté du délai. Sinon, tout passe par le relais.
+
 ## 1. Mettre le relais en ligne (une seule fois)
 
 1. Le code est dans le dépôt GitHub `KNGPA/Oregie`.

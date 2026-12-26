@@ -30,7 +30,7 @@ const ico = (n) => {
 // ---------- état ----------
 let M = null; // machine liée
 const vide = () => ({ scenes: [], prog: "", prev: "", studio: false, items: [], inputs: [], transitions: [], tr: null, duree: 300, vw: 1920, vh: 1080, sel: null,
-  live: null, rec: null, cam: false, tampon: null, collections: [], collection: "", profils: [], profil: "", kinds: [], stats: null });
+  live: null, rec: null, cam: false, tampon: null, collections: [], collection: "", profils: [], profil: "", kinds: [], stats: null, memo: {} });
 let S = vide();
 let pret = false, onglet = Memo.get("onglet", "scenes"), moniteur = "prev";
 const machines = () => Memo.get("machines", []);
@@ -46,6 +46,16 @@ function bulle(txt, mal) {
 const FR = { 600: "Introuvable dans OBS : la liste vient peut-être de changer.", 601: "Ce nom est déjà utilisé dans OBS.", 207: "OBS est occupé, réessaie dans un instant." };
 const dire = (e) => bulle(FR[e.code] || e.message, true);
 const q = (n, d) => M.q(n, d);
+// Montre le résultat tout de suite ; si OBS refuse, on relit la vérité.
+async function vite(montrer, n, d) { montrer(); presser(); if (!(await fais(n, d)) && pret) { try { poserScenes(await q("GetSceneList")); } catch {} tout(); chargerItems(); chargerAudio(); } }
+let touchee = { nom: "", t: 0 }; // dernière scène touchée : ignore l'écho des précédentes
+const perime = (n) => n !== touchee.nom && performance.now() - touchee.t < 1500;
+function prendreScene(n) {
+  vibre(); touchee = { nom: n, t: performance.now() };
+  vite(() => { S.studio ? (S.prev = n) : (S.prog = n); S.sel = null; S.items = S.memo[n] || []; rScenes(); rMoniteurs(); rElements(); chargerItems(); },
+    S.studio ? "SetCurrentPreviewScene" : "SetCurrentProgramScene", { sceneName: n });
+}
+const voirItem = (x) => { vibre(); vite(() => { x.on = !x.on; rElements(); rCalque(); }, "SetSceneItemEnabled", dItem(x, { sceneItemEnabled: !x.on })); };
 const fais = async (n, d, okTxt) => { try { const r = await q(n, d); if (okTxt) bulle(okTxt); return r; } catch (e) { dire(e); return null; } };
 const vibre = () => navigator.vibrate?.(12);
 
@@ -186,7 +196,8 @@ function connecter(code) {
       dire(new Error(m.m || "OBS n'a pas pu s'ouvrir."));
       const b = $("#absent > button"); b.disabled = false; b.textContent = "Ouvrir OBS";
     },
-    delai(ms) { S.delai = ms; if (pret) { $("#info-lien").textContent = ms + " ms"; document.body.dataset.lien = ms > 600 ? "lent" : "pret"; } },
+    direct() { presser(); },
+    delai(ms) { S.delai = ms; if (pret) { $("#info-lien").textContent = ms + " ms" + (M.direct ? " · direct" : ""); document.body.dataset.lien = ms > 600 ? "lent" : "pret"; } },
     niveaux(l) {
       for (const f of $$("#p-audio [data-nom]")) {
         const db = l[f.dataset.nom] ?? -100;
@@ -222,7 +233,7 @@ async function saisirCode() {
   if (v && !lier(v)) bulle("Ce code n'est pas complet : il compte 16 caractères.", true);
 }
 function choixImage() {
-  const qual = Memo.get("image", "normal");
+  const qual = Memo.get("image", "auto");
   feuille("Image du moniteur", h("div.liste-choix", ...Object.entries(QUAL).map(([k, v]) => h("label.choix",
     h("input", { type: "radio", name: "ql", checked: k === qual, onchange: () => { Memo.set("image", k); relancerImages(); } }), h("span", h("b", v.nom), h("small", v.txt))))));
 }
@@ -270,7 +281,7 @@ async function charger() {
     S.profils = prf.profiles; S.profil = prf.currentProfileName;
     S.live = chrono(live); S.rec = chrono(rec); S.cam = cam ? cam.outputActive : null; S.kinds = k.inputKinds;
     S.tampon = await q("GetReplayBufferStatus").then((r) => r.outputActive).catch(() => null);
-    pret = true; etape = "pret"; rDiag();
+    pret = true; etape = "pret"; rDiag(); preparerScenes();
     document.body.dataset.lien = "pret";
     $("#absent").hidden = true; $("#plan").inert = $("#plan").hidden = false;
     $("#info-lien").textContent = S.delai ? S.delai + " ms" : "Connecté";
@@ -289,8 +300,8 @@ const bientot = (k, f, ms = 120) => { clearTimeout(plusTard[k]); plusTard[k] = s
 function evenement(e, d) {
   if (!pret && e !== "CurrentSceneCollectionChanged") return;
   switch (e) {
-    case "CurrentProgramSceneChanged": S.prog = d.sceneName; if (!S.studio) S.sel = null; rScenes(); rMoniteurs(); if (!S.studio) chargerItems(); break;
-    case "CurrentPreviewSceneChanged": if (S.prev !== d.sceneName) { S.prev = d.sceneName; S.sel = null; } rScenes(); rMoniteurs(); chargerItems(); break;
+    case "CurrentProgramSceneChanged": presser(); if (!S.studio && perime(d.sceneName)) break; S.prog = d.sceneName; if (!S.studio) S.sel = null; rScenes(); rMoniteurs(); if (!S.studio) chargerItems(); break;
+    case "CurrentPreviewSceneChanged": presser(); if (perime(d.sceneName)) break; if (S.prev !== d.sceneName) { S.prev = d.sceneName; S.sel = null; } rScenes(); rMoniteurs(); chargerItems(); break;
     case "StudioModeStateChanged": case "SceneListChanged": case "SceneCreated": case "SceneRemoved": case "SceneNameChanged":
       if (e === "StudioModeStateChanged") S.studio = d.studioModeEnabled;
       bientot("sc", async () => { try { poserScenes(await q("GetSceneList")); tout(); chargerItems(); relancerImages(); } catch {} }); break;
@@ -352,10 +363,10 @@ function rScenes() {
       h("button.petitb", { ariaLabel: "Renommer ou supprimer la scène", onclick: menuScene }, ico("points")),
       h("button.petitb", { ariaLabel: "Ajouter une scène", onclick: async () => { const n = await demander("Nouvelle scène", "", "Créer"); if (n) { if (await fais("CreateScene", { sceneName: n })) { if (S.studio) fais("SetCurrentPreviewScene", { sceneName: n }); bulle("Scène créée"); } } } }, ico("plus"))),
     h("div.touches", ...S.scenes.map((n) => h("button.touche" + (n === S.prog ? ".prog" : "") + (S.studio && n === S.prev ? ".prev" : ""), {
-      onclick: () => { vibre(); fais(S.studio ? "SetCurrentPreviewScene" : "SetCurrentProgramScene", { sceneName: n }); }, ariaPressed: String(n === (S.studio ? S.prev : S.prog)),
+      onclick: () => prendreScene(n), ariaPressed: String(n === (S.studio ? S.prev : S.prog)),
     }, h("span", n)))),
     h("label.bascule", h("span", h("b", "Préparer avant d'envoyer"), h("small", "Mode studio : tu modifies en aperçu, puis tu envoies à l'antenne.")),
-      h("input", { type: "checkbox", role: "switch", checked: S.studio, onchange: (e) => fais("SetStudioModeEnabled", { studioModeEnabled: e.target.checked }) })));
+      h("input", { type: "checkbox", role: "switch", checked: S.studio, onchange: (e) => vite(() => { S.studio = e.target.checked; if (S.studio) S.prev ||= S.prog; tout(); chargerItems(); relancerImages(); }, "SetStudioModeEnabled", { studioModeEnabled: e.target.checked }) })));
 }
 function menuScene() {
   const n = scene();
@@ -372,8 +383,9 @@ const demanderApres = async (...a) => { F.close(); await new Promise((r) => setT
 
 // ---------- moniteurs ----------
 const QUAL = {
-  fluide: { nom: "Fluide", txt: "Environ 4 images par seconde, pour un bon Wi-Fi ou la 4G/5G forte", w: 640, ms: 240, c: 55 },
-  normal: { nom: "Normale", txt: "1 image par seconde", w: 480, ms: 1000, c: 50 },
+  auto: { nom: "Automatique", txt: "S'adapte au réseau : fluide en Wi-Fi, plus légère en données mobiles", w: 480, ms: 200, c: 45 },
+  fluide: { nom: "Fluide", txt: "Jusqu'à 10 images par seconde, consomme beaucoup", w: 640, ms: 100, c: 50 },
+  normal: { nom: "Légère", txt: "1 image par seconde", w: 480, ms: 1000, c: 50 },
   eco: { nom: "Économe", txt: "1 image toutes les 4 secondes, pour un petit forfait", w: 320, ms: 4000, c: 40 },
   non: { nom: "Aucune image", txt: "Seulement les commandes" },
 };
@@ -388,41 +400,70 @@ function rMoniteurs() {
   rCalque();
 }
 $$("#choix-moniteur button").forEach((b) => (b.onclick = () => { moniteur = b.dataset.m; rMoniteurs(); relancerImages(); }));
-$("#b-envoyer").onclick = () => { vibre(); fais("TriggerStudioModeTransition"); };
+$("#b-envoyer").onclick = () => { vibre(); touchee = { nom: "", t: 0 }; vite(() => { S.prog = S.prev; rScenes(); rMoniteurs(); rElements(); }, "TriggerStudioModeTransition"); };
 large.addEventListener("change", () => pret && (rMoniteurs(), relancerImages(), majNiveaux()));
 
-let tour = 0;
+// Demande les images en continu, sans attendre la précédente : le délai du réseau ne réduit plus leur nombre.
+// Si elles se mettent à tarder, on en demande moins, pour que les commandes restent prioritaires.
+let tour = 0, prochaine = {};
+const mobile = () => navigator.connection?.type === "cellular" || navigator.connection?.saveData;
+function presser() { prochaine = {}; } // une image tout de suite, puis encore après la transition
 function relancerImages() {
-  const moi = ++tour, ql = QUAL[Memo.get("image", "normal")];
+  const moi = ++tour, choix = Memo.get("image", "auto"), ql = QUAL[choix];
+  presser();
   for (const k of ["prev", "prog"]) {
     const fig = $("#mon-" + k), img = $("img", fig), msg = $("em", fig);
     if (!ql.w) { img.removeAttribute("src"); msg.textContent = "Image désactivée"; continue; }
     if (fig.hidden) continue;
-    (async () => {
-      while (moi === tour && pret) {
-        const t = performance.now();
-        if (!document.hidden && !fig.hidden && S[k]) {
-          try {
-            const r = await q("GetSourceScreenshot", { sourceName: S[k], imageFormat: "jpg", imageWidth: ql.w, imageCompressionQuality: ql.c });
-            if (moi !== tour) return;
-            img.src = r.imageData; msg.textContent = "";
-          } catch { msg.textContent = "Image indisponible"; await new Promise((r) => setTimeout(r, 1500)); }
-        }
-        await new Promise((r) => setTimeout(r, Math.max(30, (document.hidden ? 1000 : ql.ms) - (performance.now() - t))));
+    let vol = 0, num = 0, vu = 0, frein = 1, mini = Infinity;
+    const cadence = () => {
+      const base = choix === "auto" ? (M.direct ? 100 : mobile() ? 350 : 170) : ql.ms;
+      return base * frein * (k === "prev" && base < 500 ? 1.6 : 1); // l'antenne d'abord
+    };
+    const demander = async () => {
+      const n = ++num, s = S[k], t = performance.now();
+      vol++;
+      try {
+        const r = await q("GetSourceScreenshot", { sourceName: s, imageFormat: "jpg", imageWidth: ql.w, imageCompressionQuality: ql.c });
+        const d = performance.now() - t;
+        mini = Math.min(mini * 1.01, d);
+        frein = d > mini * 2 + 150 ? Math.min(8, frein * 1.35) : Math.max(1, frein * 0.93);
+        if (moi === tour && n > vu && s === S[k]) { vu = n; img.src = r.imageData; msg.textContent = ""; }
+      } catch (e) { if (moi === tour && pret && n > vu && e.code) msg.textContent = "Image indisponible"; frein = Math.min(8, frein * 1.6); }
+      vol--;
+    };
+    const tic = () => {
+      if (moi !== tour || !pret) return;
+      const t = performance.now();
+      if (!document.hidden && !fig.hidden && S[k] && vol < 4 && t >= (prochaine[k] || 0)) {
+        const urgente = !prochaine[k];
+        prochaine[k] = t + (urgente ? Math.min(cadence(), 250) : cadence());
+        demander();
       }
-    })();
+      setTimeout(tic, 30);
+    };
+    tic();
   }
 }
 
 // ---------- éléments ----------
+// Lit d'avance les éléments de chaque scène, pour les montrer dès qu'on la touche.
+async function preparerScenes() {
+  for (const n of [...S.scenes]) {
+    if (!pret) return;
+    if (!S.memo[n]) try { S.memo[n] = lireItems(await q("GetSceneItemList", { sceneName: n })); } catch {}
+  }
+}
+const lireItems = (r) => r.sceneItems.sort((a, b) => b.sceneItemIndex - a.sceneItemIndex).map((i) => ({
+      id: i.sceneItemId, nom: i.sourceName, on: i.sceneItemEnabled, verrou: i.sceneItemLocked, idx: i.sceneItemIndex, kind: i.inputKind, groupe: i.isGroup, estScene: !i.inputKind && !i.isGroup, t: i.sceneItemTransform }));
 async function chargerItems() {
   const s = scene();
   if (!s) return;
   try {
     const r = await q("GetSceneItemList", { sceneName: s });
     if (s !== scene()) return;
-    S.items = r.sceneItems.sort((a, b) => b.sceneItemIndex - a.sceneItemIndex).map((i) => ({
-      id: i.sceneItemId, nom: i.sourceName, on: i.sceneItemEnabled, verrou: i.sceneItemLocked, idx: i.sceneItemIndex, kind: i.inputKind, groupe: i.isGroup, estScene: !i.inputKind && !i.isGroup, t: i.sceneItemTransform }));
+    S.items = lireItems(r);
+    S.memo[s] = S.items;
     if (!S.items.some((i) => i.id === S.sel)) S.sel = null;
     rElements(); rCalque();
   } catch {}
@@ -444,7 +485,7 @@ function rElements() {
     p.replaceChildren(
       h("div.p-tete", h("button.petitb", { ariaLabel: "Retour à la liste", onclick: () => choisir(null) }, ico("retour")), h("h2", i.nom), tag),
       h("div.actions",
-        h("button.sec", { onclick: () => fais("SetSceneItemEnabled", dItem(i, { sceneItemEnabled: !i.on })) }, ico(i.on ? "cache" : "oeil"), i.on ? "Masquer" : "Afficher"),
+        h("button.sec", { onclick: () => voirItem(i) }, ico(i.on ? "cache" : "oeil"), i.on ? "Masquer" : "Afficher"),
         h("button.sec", { onclick: () => fais("SetSceneItemLocked", dItem(i, { sceneItemLocked: !i.verrou })) }, ico(i.verrou ? "ouvert" : "verrou"), i.verrou ? "Déverrouiller" : "Verrouiller"),
         h("button.sec", { disabled: i === S.items[0], onclick: () => fais("SetSceneItemIndex", dItem(i, { sceneItemIndex: i.idx + 1 })) }, ico("haut"), "Devant"),
         h("button.sec", { disabled: i === S.items.at(-1), onclick: () => fais("SetSceneItemIndex", dItem(i, { sceneItemIndex: i.idx - 1 })) }, ico("bas"), "Derrière")),
@@ -462,7 +503,7 @@ function rElements() {
     titre("Éléments", tag),
     h("button.ajout", { onclick: ajouter }, ico("plus"), "Ajouter un élément"),
     S.items.length ? h("ul.elements", ...S.items.map((x) => h("li" + (x.on ? "" : ".off"),
-      h("button.ib", { ariaLabel: (x.on ? "Masquer " : "Afficher ") + x.nom, ariaPressed: String(x.on), onclick: () => { vibre(); fais("SetSceneItemEnabled", dItem(x, { sceneItemEnabled: !x.on })); } }, ico(x.on ? "oeil" : "cache")),
+      h("button.ib", { ariaLabel: (x.on ? "Masquer " : "Afficher ") + x.nom, ariaPressed: String(x.on), onclick: () => voirItem(x) }, ico(x.on ? "oeil" : "cache")),
       h("button.nom", { onclick: () => choisir(x.id) }, h("b", x.nom), h("small", genre(x) + (x.verrou ? " · verrouillé" : ""))))))
       : h("p.note", "Cette scène est vide. Ajoute un texte, une image de ton téléphone ou une caméra."));
 }
@@ -723,7 +764,7 @@ const txtDb = (i) => (i.mul < 0.00002 ? "-∞ dB" : i.db.toFixed(1).replace(".",
 function rAudio() {
   $("#p-audio").replaceChildren(titre("Audio"), S.inputs.length ? h("div.pistes", ...S.inputs.map((i) => {
     const el = h("div.piste", { "data-nom": i.nom },
-      h("button.ib", { onclick: () => { vibre(); fais("SetInputMute", { inputName: i.nom, inputMuted: !i.muet }); } }),
+      h("button.ib", { onclick: () => { vibre(); vite(() => { i.muet = !i.muet; majPiste(i); }, "SetInputMute", { inputName: i.nom, inputMuted: !i.muet }); } }),
       h("div", h("div.p-nom", h("b", i.nom), h("output", "")), h("div.niv", h("i")),
         h("input", { type: "range", min: 0, max: 1, step: 0.005, ariaLabel: "Volume " + i.nom, oninput: (e) => { i.mul = e.target.value ** 3; i.db = 20 * Math.log10(i.mul || 1e-9); majPiste(i, true); volume(i); }, onchange: () => { i.tient = false; } })));
     i.el = el; majPiste(i); return el;
@@ -788,7 +829,7 @@ addEventListener("online", () => M?.ouvrir());
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 // ---------- tirer vers le bas pour actualiser ----------
-const VERSION = "oregie-5"; // la même que CACHE dans sw.js
+const VERSION = "oregie-6"; // la même que CACHE dans sw.js
 const tirette = h("div.tirette", { role: "status" });
 document.body.append(tirette);
 let tire = null, actualise = false;

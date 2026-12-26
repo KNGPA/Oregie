@@ -274,6 +274,7 @@ func (o *lienObs) connecter(a accesObs) error {
 			o.evenement(m.D)
 		case 7:
 			var r struct {
+				Type   string `json:"requestType"`
 				Id     string `json:"requestId"`
 				Statut struct {
 					Ok   bool   `json:"result"`
@@ -292,7 +293,7 @@ func (o *lienObs) connecter(a accesObs) error {
 				if len(r.D) > 0 {
 					rep["d"] = r.D
 				}
-				relais.envoyer(de, rep)
+				relais.livrer(de, rep, r.Type == "GetSourceScreenshot")
 			}
 		}
 	}
