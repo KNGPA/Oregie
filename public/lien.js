@@ -34,7 +34,9 @@ class Machine {
       else if (m.t === "bonjour") {
         this.hote = true; this.obs = m.obs;
         this.sur.nom(m.nom);
-        this.sur.etat(m.obs ? "pret" : "sansobs");
+        this.sur.etat(m.obs ? "pret" : "sansobs", m);
+      } else if (m.t === "ouvert") {
+        this.sur.ouvert(m);
       }
     };
     ws.onclose = ({ code }) => {

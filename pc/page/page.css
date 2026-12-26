@@ -1,0 +1,21 @@
+:root{color-scheme:dark;--fond:#191a1c;--bloc:#222427;--trait:#3c4046;--texte:#efede6;--doux:#aaa9a2;--vert:#43c667;--rouge:#ff4d3d;--ambre:#f3b33d}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:28px 20px 40px;display:grid;gap:18px}
+h1{font-size:28px;line-height:1.1;margin:0 0 6px}h2{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;color:var(--doux)}header p{margin:0}
+section,form{background:var(--bloc);border-radius:10px;padding:16px}
+.etat{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.etat li{display:flex;align-items:center;gap:10px}.etat i{width:10px;height:10px;border-radius:50%;background:var(--ambre);flex:none}
+.ok i{background:var(--vert)}.ko i{background:var(--rouge)}.off i{background:#6b6d70}
+.etat b{margin-left:auto;font-weight:500;color:var(--doux);text-align:right}
+label{display:grid;gap:5px;margin-bottom:12px;color:var(--doux)}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:16px;color:var(--texte);cursor:pointer}.ligne small{display:block;color:var(--doux);font-size:13px}
+input:not([type=checkbox]){font:inherit;color:var(--texte);background:var(--fond);border:1px solid var(--trait);border-radius:7px;padding:9px 11px;width:100%}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--vert);flex:none}
+button{font:inherit;font-weight:600;border:1px solid transparent;border-radius:7px;padding:10px 14px;width:100%;cursor:pointer;background:var(--texte);color:var(--fond)}
+.sec{background:none;color:var(--texte);border-color:var(--trait);margin-bottom:8px}
+:focus-visible{outline:2px solid var(--ambre);outline-offset:2px}
+.err{color:var(--rouge);margin:0}.err:empty{display:none}.petit{font-size:13px;margin:0}
+#qr{background:#fff;border-radius:8px;padding:14px;width:min(100%,240px);margin:8px auto 12px}#qr svg{display:block;width:100%;height:auto}
+#code{display:block;text-align:center;font:600 18px/1.4 Consolas,monospace;user-select:all;margin-bottom:8px}

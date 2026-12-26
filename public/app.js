@@ -114,7 +114,7 @@ let flux = null;
 function arreterCam() { flux?.getTracks().forEach((t) => t.stop()); flux = null; }
 $("#scanner").onclick = async () => {
   const v = h("video", { playsInline: true, muted: true });
-  feuille("Scanner le code", h("p", "Vise le code affiché dans le panneau Orégie View d'OBS."), v);
+  feuille("Scanner le code", h("p", "Vise le code affiché par Orégie View sur ton PC."), v);
   try {
     if (!window.jsQR) await new Promise((ok, ko) => document.head.append(h("script", { src: "vendor/jsQR.js", onload: ok, onerror: ko })));
     flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
@@ -143,9 +143,11 @@ $("#installer").onclick = async () => { await invite?.prompt(); $("#installer").
 const MOTS = {
   connexion: ["Connexion…", ""],
   coupe: ["Liaison coupée", "Reconnexion automatique en cours. Vérifie la connexion Internet de cet appareil."],
-  absent: ["OBS n'est pas ouvert", "La machine n'est pas en ligne. Dès qu'OBS s'ouvre avec son panneau Orégie View, tu reprends la main ici sans rien faire."],
-  sansobs: ["Panneau trouvé, OBS ne répond pas", "Le serveur WebSocket d'OBS est désactivé ou son mot de passe a changé. Il faut le corriger dans le panneau Orégie View, sur la machine."],
-  inconnue: ["Machine introuvable", "Aucun OBS n'utilise ce code. Vérifie-le, ou ouvre OBS une première fois avec son panneau Orégie View."],
+  absent: ["PC injoignable", "Le PC est éteint, en veille ou sans Internet. Dès qu'il revient, tu reprends la main ici sans que personne n'ait rien à faire."],
+  ferme: ["OBS est fermé", "Le PC est bien en ligne. Tu peux ouvrir OBS d'ici."],
+  muet: ["OBS s'ouvre…", "La main te revient dès qu'il est prêt."],
+  sansobs: ["OBS refuse la connexion", "Le PC est en ligne, mais l'accès à distance est éteint dans OBS ou son mot de passe a changé. Il faut le corriger dans Orégie View, sur le PC."],
+  inconnue: ["Machine introuvable", "Aucun PC n'utilise ce code. Vérifie-le, et assure-toi qu'Orégie View est installé et en marche sur le PC."],
   revoque: ["Cet appareil a été délié", "Le code a été changé sur la machine. Scanne le nouveau code pour reprendre le contrôle."],
 };
 function connecter(code) {
@@ -155,21 +157,32 @@ function connecter(code) {
   $("#nom-machine").textContent = machines().find((m) => m.code === code)?.nom || "Mon OBS";
   M = new Machine(code, {
     monNom, evenement,
-    etat(e) {
+    etat(e, info) {
       if (e === "pret") return charger();
+      if (e === "sansobs" && (info?.etat === "ferme" || info?.etat === "muet")) e = info.etat;
       pret = false;
       const [t, p] = MOTS[e];
       document.body.dataset.lien = e;
       $("#info-lien").textContent = t;
-      $("#absent").hidden = false; $("#plan").inert = true;
+      $("#absent").hidden = false; $("#plan").inert = true; $("#plan").hidden = !S.scenes.length;
       $("#absent h2").textContent = t; $("#absent p").textContent = p;
       const b = $("#absent button");
-      b.hidden = e === "connexion";
+      b.hidden = e === "connexion" || e === "muet" || (e === "ferme" && !info.peutOuvrir);
+      b.disabled = false; b.className = e === "ferme" ? "plein" : "sec";
       b.textContent = e === "revoque" || e === "inconnue" ? "Retour" : "Réessayer";
       b.onclick = () => (e === "revoque" || e === "inconnue" ? accueil() : M.ouvrir());
+      if (e === "ferme") {
+        b.textContent = "Ouvrir OBS";
+        b.onclick = () => { vibre(); b.disabled = true; b.textContent = "Ouverture…"; M.dire({ t: "ouvrir" }); };
+      }
       if (e === "revoque") sauver(machines().filter((m) => m.code !== code));
     },
     nom(n) { $("#nom-machine").textContent = n; sauver(machines().map((m) => (m.code === code ? { ...m, nom: n } : m))); },
+    ouvert(m) {
+      if (m.ok) return;
+      dire(new Error(m.m || "OBS n'a pas pu s'ouvrir."));
+      const b = $("#absent button"); b.disabled = false; b.textContent = "Ouvrir OBS";
+    },
     delai(ms) { S.delai = ms; if (pret) { $("#info-lien").textContent = ms + " ms"; document.body.dataset.lien = ms > 600 ? "lent" : "pret"; } },
     niveaux(l) {
       for (const f of $$("#p-audio [data-nom]")) {
@@ -186,7 +199,12 @@ $("#b-machine").onclick = () => {
     h("p", `Liaison avec « ${$("#nom-machine").textContent} »`, S.delai ? ` : ${S.delai} ms aller-retour.` : "."),
     h("h3", "Image du moniteur"),
     h("div.liste-choix", ...Object.entries(QUAL).map(([k, v]) => h("label.choix", h("input", { type: "radio", name: "ql", checked: k === qual, onchange: () => { Memo.set("image", k); relancerImages(); } }), h("span", h("b", v.nom), h("small", v.txt))))),
-    h("div.rang", h("button.sec", { onclick: () => { F.close(); accueil(); } }, "Changer de machine")));
+    h("div.rang", h("button.sec", { onclick: () => { F.close(); accueil(); } }, "Changer de machine"),
+      h("button.danger", { onclick: async () => {
+        const c = M.code;
+        F.close();
+        if (await confirmer("Délier cet appareil ?", "Pour reprendre le contrôle, il faudra scanner de nouveau le code sur le PC.", "Délier", true)) { sauver(machines().filter((x) => x.code !== c)); accueil(); }
+      } }, "Délier")));
 };
 
 async function charger() {
@@ -204,7 +222,7 @@ async function charger() {
     S.tampon = await q("GetReplayBufferStatus").then((r) => r.outputActive).catch(() => null);
     pret = true;
     document.body.dataset.lien = "pret";
-    $("#absent").hidden = true; $("#plan").inert = false;
+    $("#absent").hidden = true; $("#plan").inert = $("#plan").hidden = false;
     $("#info-lien").textContent = S.delai ? S.delai + " ms" : "Connecté";
     document.documentElement.style.setProperty("--ratio", S.vw / S.vh);
     tout(); chargerItems(); chargerAudio(); majNiveaux(); relancerImages(); eveil();
@@ -720,6 +738,7 @@ addEventListener("online", () => M?.ouvrir());
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 function demarrer() {
+  navigator.storage?.persist?.().catch(() => {}); // demande au téléphone de ne jamais effacer le lien
   const m = location.hash.match(/#lier=(.+)/);
   if (m) { history.replaceState(null, "", location.pathname); if (lier(m[1])) return; }
   const a = Memo.get("active");

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orégie View</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <header><h1>Orégie View</h1><p id="phrase"></p></header>
+  <ul class="etat">
+    <li id="e-obs"><i></i><span>OBS</span><b></b></li>
+    <li id="e-net"><i></i><span>Internet</span><b></b></li>
+    <li id="e-tel"><i></i><span>Télécommandes</span><b></b></li>
+  </ul>
+
+  <section id="s-ferme" hidden><p>OBS est fermé. Tu peux l'ouvrir d'ici, ou depuis ta tablette.</p><button data-a="ouvrir">Ouvrir OBS</button></section>
+  <section id="s-desactive" hidden><p>L'accès à distance est éteint dans OBS. Ferme OBS, puis clique ici : Orégie View l'active, protégé par un mot de passe, et le retient.</p><button data-a="activer">Activer l'accès dans OBS</button></section>
+  <form id="f-mdp" hidden>
+    <p id="t-mdp"></p>
+    <label>Mot de passe du serveur WebSocket<input id="mdp" type="password" autocomplete="off"></label>
+    <label>Port<input id="port" inputmode="numeric" value="4455"></label>
+    <button>Connecter</button>
+  </form>
+  <p class="err" id="err" role="alert"></p>
+
+  <section>
+    <h2>Lier un téléphone ou une tablette</h2>
+    <p>À faire une seule fois par appareil. Le lien reste valable jusqu'à ce que tu le réinitialises.</p>
+    <button id="voir" class="sec">Afficher le code</button>
+    <div id="zone" hidden><div id="qr"></div><output id="code"></output><p class="petit">Dans l'app, touche « Scanner le code ». Ce code donne le contrôle de ton OBS : ne le montre à personne d'autre.</p></div>
+  </section>
+
+  <section>
+    <h2>Réglages</h2>
+    <label class="ligne"><span>Démarrer avec Windows</span><input type="checkbox" id="auto"></label>
+    <label class="ligne"><span>Garder le PC éveillé<small>Empêche la mise en veille, qui couperait le contrôle à distance.</small></span><input type="checkbox" id="eveil"></label>
+    <label>Nom de ce PC dans l'app<input id="nom" maxlength="30"></label>
+    <button class="sec" data-sur="Confirmer : tous les appareils devront rescanner" data-a="reinitialiser">Réinitialiser le lien</button>
+    <button class="sec" data-sur="Confirmer la désinstallation" data-a="desinstaller">Désinstaller Orégie View</button>
+  </section>
+  <p class="petit">Tu peux fermer cette page : Orégie View continue en arrière-plan. Pour la retrouver, cherche « Orégie View » dans le menu Démarrer. <span id="version"></span></p>
+</main>
+<script src="qrcode.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

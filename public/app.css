@@ -65,8 +65,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:8px;pad
 #b-machine span{min-width:0}#b-machine b,#b-machine small{display:block;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #info-lien{font-variant-numeric:tabular-nums}
 #voyant{width:10px;height:10px;border-radius:50%;background:var(--doux);flex:none}
-[data-lien=pret] #voyant{background:var(--vert)}[data-lien=lent] #voyant,[data-lien=connexion] #voyant{background:var(--ambre)}
-[data-lien=coupe] #voyant,[data-lien=absent] #voyant,[data-lien=sansobs] #voyant{background:var(--rouge)}
+[data-lien=pret] #voyant{background:var(--vert)}[data-lien=lent] #voyant,[data-lien=connexion] #voyant,[data-lien=muet] #voyant{background:var(--ambre)}
+[data-lien=coupe] #voyant,[data-lien=absent] #voyant,[data-lien=sansobs] #voyant,[data-lien=ferme] #voyant{background:var(--rouge)}
 #chronos{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .puce{font:600 14px/1 "Barlow Condensed",sans-serif;padding:6px 8px;border-radius:5px;display:flex;gap:6px;letter-spacing:.02em;white-space:nowrap}
 .puce b{font-variant-numeric:tabular-nums}.live{background:var(--rouge);color:#1c0502}.rec{border:1px solid var(--rouge);color:var(--rouge)}
