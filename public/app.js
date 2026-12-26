@@ -787,6 +787,45 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("online", () => M?.ouvrir());
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
+// ---------- tirer vers le bas pour actualiser ----------
+const VERSION = "oregie-5"; // la même que CACHE dans sw.js
+const tirette = h("div.tirette", { role: "status" });
+document.body.append(tirette);
+let tire = null, actualise = false;
+const montrer = (d, txt) => { tirette.textContent = txt; tirette.style.transform = `translate(-50%, ${d}px)`; tirette.classList.toggle("vu", d > 0); };
+async function actualiser() {
+  actualise = true; montrer(64, "Actualisation…");
+  try {
+    // Nouvelle version en ligne : on recharge l'app. Sinon on relit OBS, sans perdre la main.
+    const t = await (await fetch("/sw.js", { cache: "no-store", signal: AbortSignal.timeout?.(5000) })).text();
+    const v = t.match(/CACHE = "([^"]+)"/)?.[1];
+    if (v && v !== VERSION) { for (const k of await caches.keys()) await caches.delete(k); return location.reload(); }
+  } catch {}
+  if (M && pret) { await charger(); bulle("À jour"); } else M?.ouvrir();
+  actualise = false; montrer(0, "");
+}
+addEventListener("touchstart", (e) => {
+  tire = null;
+  if (actualise || e.touches.length > 1 || F.open || e.target.closest("input,textarea,select,.calque.actif")) return;
+  for (let n = e.target; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return; // seulement tout en haut d'une liste
+  if (scrollY > 0) return;
+  tire = { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0 };
+}, { passive: true });
+addEventListener("touchmove", (e) => {
+  if (!tire) return;
+  if (e.touches.length > 1) { tire = null; return montrer(0, ""); }
+  const dy = e.touches[0].clientY - tire.y, dx = Math.abs(e.touches[0].clientX - tire.x);
+  if (!tire.d && (dy < -6 || dx > Math.max(12, dy))) { tire = null; return; } // défilement normal
+  if (dy < 14) return void (tire.d && montrer((tire.d = 0), ""));
+  tire.d = dy;
+  montrer(Math.min(64, dy * 0.45), dy > 130 ? "Relâche pour actualiser" : "Tire pour actualiser");
+}, { passive: true });
+for (const n of ["touchend", "touchcancel"]) addEventListener(n, (e) => {
+  const d = tire?.d || 0; tire = null;
+  if (!d) return;
+  if (n === "touchend" && d > 130) { vibre(); actualiser(); } else montrer(0, "");
+});
+
 function demarrer() {
   navigator.storage?.persist?.().catch(() => {}); // demande au téléphone de ne jamais effacer le lien
   const m = location.hash.match(/#lier=(.+)/);

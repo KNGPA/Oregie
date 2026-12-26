@@ -1,5 +1,5 @@
 // L'app s'ouvre même avec un réseau faible ; la version en ligne reste prioritaire.
-const CACHE = "oregie-4";
+const CACHE = "oregie-5"; // changer aussi VERSION dans app.js
 const FICHIERS = ["/", "/app.css", "/app.js", "/lien.js", "/shared.js", "/manifest.webmanifest", "/icon-192.png", "/fonts/barlow-400.woff2", "/fonts/barlow-600.woff2", "/fonts/barlow-condensed-600.woff2", "/vendor/jsQR.js"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));

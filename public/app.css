@@ -188,3 +188,6 @@ dialog::backdrop{background:#000a}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* sans connexion, seules les options restent à l'écran */
 #absent:not([hidden])~#plan,#absent:not([hidden])~nav{display:none!important}
+/* tirer pour actualiser */
+.tirette{position:fixed;left:50%;top:-44px;z-index:8;transform:translate(-50%,0);background:var(--texte);color:var(--fond);font-weight:600;padding:8px 16px;border-radius:8px;visibility:hidden;pointer-events:none;white-space:nowrap;margin-top:env(safe-area-inset-top)}
+.tirette.vu{visibility:visible}
