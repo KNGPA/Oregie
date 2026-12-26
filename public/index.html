@@ -29,17 +29,19 @@
       <p class="err" id="err-code" role="alert"></p>
     </form>
     <p class="note" id="note-ios" hidden>Sur iPhone et iPad, installe d'abord l'app : bouton Partager, puis « Sur l'écran d'accueil ». Ouvre ensuite Orégie View depuis son icône et scanne le code : c'est là qu'il sera mémorisé.</p>
+    <button id="aide-accueil" class="lien">Aide et installation sur le PC</button>
     <button id="installer" class="lien" hidden>Installer l'app sur cet appareil</button>
   </div>
 </section>
 
 <div id="regie" hidden>
   <header>
-    <button id="b-machine" aria-label="Changer de machine"><i id="voyant"></i><span><b id="nom-machine"></b><small id="info-lien"></small></span></button>
+    <button id="b-machine" aria-label="Connexion et options"><i id="voyant"></i><span><b id="nom-machine"></b><small id="info-lien"></small></span></button>
     <div id="chronos"></div>
+    <button id="b-options">Options</button>
   </header>
 
-  <div id="absent" hidden><h2></h2><p></p><button class="sec">Réessayer</button></div>
+  <div id="absent" hidden><h2></h2><p></p><button class="sec">Réessayer</button><div id="options"></div></div>
 
   <div id="plan">
     <section id="moniteurs" aria-label="Moniteurs">

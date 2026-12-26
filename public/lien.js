@@ -12,7 +12,9 @@ class Machine {
     this.preuve = preuve; this.salle = salle;
     const ws = (this.ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/ws/${salle}/client`, preuve));
     this.vu = Date.now();
+    this.t = setTimeout(() => { if (ws.readyState === 0) { this.sur.etat("coupe"); this.t = setTimeout(() => this.ouvrir(), 1500); } }, 10000); // réseau muet : ne pas attendre sans fin
     ws.onopen = () => {
+      clearTimeout(this.t);
       this.pause = 600;
       this.battre();
       this.b = setInterval(() => this.battre(), 4000);

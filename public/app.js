@@ -112,7 +112,7 @@ $("#saisie").oninput = (e) => {
 
 let flux = null;
 function arreterCam() { flux?.getTracks().forEach((t) => t.stop()); flux = null; }
-$("#scanner").onclick = async () => {
+async function scanner() {
   const v = h("video", { playsInline: true, muted: true });
   feuille("Scanner le code", h("p", "Vise le code affiché par Orégie View sur ton PC."), v);
   try {
@@ -120,7 +120,7 @@ $("#scanner").onclick = async () => {
     flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
     if (!F.open) return arreterCam();
     v.srcObject = flux; await v.play();
-  } catch { F.close(); return void ($("#err-code").textContent = "La caméra n'est pas accessible. Autorise-la, ou saisis le code à la main."); }
+  } catch { F.close(); $("#err-code").textContent = "La caméra n'est pas accessible. Autorise-la, ou saisis le code à la main."; return void (M && bulle("La caméra n'est pas accessible : saisis le code à la main.", true)); }
   const c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true });
   const lire = () => {
     if (!flux) return;
@@ -134,7 +134,8 @@ $("#scanner").onclick = async () => {
     setTimeout(lire, 120);
   };
   lire();
-};
+}
+$("#scanner").onclick = scanner;
 let invite;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; $("#installer").hidden = false; });
 $("#installer").onclick = async () => { await invite?.prompt(); $("#installer").hidden = true; };
@@ -165,8 +166,10 @@ function connecter(code) {
       document.body.dataset.lien = e;
       $("#info-lien").textContent = t;
       $("#absent").hidden = false; $("#plan").inert = true; $("#plan").hidden = !S.scenes.length;
-      $("#absent h2").textContent = t; $("#absent p").textContent = p;
-      const b = $("#absent button");
+      $("#absent > h2").textContent = t; $("#absent > p").textContent = p;
+      etape = e; rDiag();
+      if (!$("#options").childElementCount) $("#options").replaceChildren(...options());
+      const b = $("#absent > button");
       b.hidden = e === "connexion" || e === "muet" || (e === "ferme" && !info.peutOuvrir);
       b.disabled = false; b.className = e === "ferme" ? "plein" : "sec";
       b.textContent = e === "revoque" || e === "inconnue" ? "Retour" : "Réessayer";
@@ -181,7 +184,7 @@ function connecter(code) {
     ouvert(m) {
       if (m.ok) return;
       dire(new Error(m.m || "OBS n'a pas pu s'ouvrir."));
-      const b = $("#absent button"); b.disabled = false; b.textContent = "Ouvrir OBS";
+      const b = $("#absent > button"); b.disabled = false; b.textContent = "Ouvrir OBS";
     },
     delai(ms) { S.delai = ms; if (pret) { $("#info-lien").textContent = ms + " ms"; document.body.dataset.lien = ms > 600 ? "lent" : "pret"; } },
     niveaux(l) {
@@ -193,19 +196,66 @@ function connecter(code) {
   });
   M.ouvrir();
 }
-$("#b-machine").onclick = () => {
+// ---------- options : disponibles avec ou sans connexion ----------
+let etape = "connexion"; // où en est la liaison
+function diagnostic() {
+  const net = navigator.onLine && etape !== "coupe" && etape !== "connexion";
+  const pc = net && !["absent", "inconnue", "revoque"].includes(etape);
+  const l = [
+    ["Internet sur cet appareil", net ? "ok" : etape === "connexion" ? "att" : "ko", net ? "connecté" : etape === "connexion" ? "connexion…" : "coupé"],
+    ["PC", !net ? "off" : pc ? "ok" : "ko", !net ? "en attente" : pc ? "en ligne" : etape === "revoque" ? "lien réinitialisé" : etape === "inconnue" ? "code inconnu" : "injoignable"],
+    ["OBS", !pc ? "off" : pret ? "ok" : etape === "muet" ? "att" : "ko", !pc ? "en attente" : pret ? "connecté" : { ferme: "fermé", muet: "s'ouvre…" }[etape] || "refuse la connexion"]];
+  return h("ul.diag", ...l.map(([n, c, t]) => h("li." + c, h("i"), h("span", n), h("b", t))));
+}
+function rDiag() { for (const d of $$(".diag")) d.replaceWith(diagnostic()); }
+addEventListener("offline", rDiag);
+
+async function delier() {
+  const c = M?.code;
+  F.close();
+  if (c && (await confirmer("Délier cet appareil ?", "Pour reprendre le contrôle, il faudra scanner de nouveau le code sur le PC.", "Délier", true))) { sauver(machines().filter((x) => x.code !== c)); accueil(); }
+}
+async function saisirCode() {
+  F.close();
+  await new Promise((r) => setTimeout(r));
+  const v = await demander("Saisir un code", "", "Lier", "Code affiché sur le PC (16 caractères)");
+  if (v && !lier(v)) bulle("Ce code n'est pas complet : il compte 16 caractères.", true);
+}
+function choixImage() {
   const qual = Memo.get("image", "normal");
-  feuille("Connexion et image",
-    h("p", `Liaison avec « ${$("#nom-machine").textContent} »`, S.delai ? ` : ${S.delai} ms aller-retour.` : "."),
-    h("h3", "Image du moniteur"),
-    h("div.liste-choix", ...Object.entries(QUAL).map(([k, v]) => h("label.choix", h("input", { type: "radio", name: "ql", checked: k === qual, onchange: () => { Memo.set("image", k); relancerImages(); } }), h("span", h("b", v.nom), h("small", v.txt))))),
-    h("div.rang", h("button.sec", { onclick: () => { F.close(); accueil(); } }, "Changer de machine"),
-      h("button.danger", { onclick: async () => {
-        const c = M.code;
-        F.close();
-        if (await confirmer("Délier cet appareil ?", "Pour reprendre le contrôle, il faudra scanner de nouveau le code sur le PC.", "Délier", true)) { sauver(machines().filter((x) => x.code !== c)); accueil(); }
-      } }, "Délier")));
-};
+  feuille("Image du moniteur", h("div.liste-choix", ...Object.entries(QUAL).map(([k, v]) => h("label.choix",
+    h("input", { type: "radio", name: "ql", checked: k === qual, onchange: () => { Memo.set("image", k); relancerImages(); } }), h("span", h("b", v.nom), h("small", v.txt))))));
+}
+function aide() {
+  const lien = location.origin + "/telecharger";
+  feuille("Ça ne se connecte pas ?",
+    h("ol.aide",
+      h("li", h("b", "Le PC est-il allumé ?"), " Il doit avoir Internet, et la session Windows doit être ouverte."),
+      h("li", h("b", "Orégie View est-il lancé sur le PC ?"), " Menu Démarrer, cherche « Orégie View ». Sa page doit indiquer « Internet : connecté »."),
+      h("li", h("b", "OBS est-il relié ?"), " Sur cette même page, « OBS » doit être vert. Sinon, suis le bouton affiché."),
+      h("li", h("b", "Toujours rien ?"), " Affiche le code sur le PC et scanne-le de nouveau ici.")),
+    h("h3", "Installer Orégie View sur le PC"),
+    h("p", "Ouvre cette adresse sur le PC, ou envoie-la à la personne qui est devant :"),
+    h("output.adresse", lien),
+    h("button.plein", { onclick: async () => {
+      try { if (navigator.share) return await navigator.share({ title: "Orégie View", url: lien }); } catch (e) { if (e.name === "AbortError") return; }
+      try { await navigator.clipboard.writeText(lien); bulle("Adresse copiée"); } catch { bulle("Garde le doigt sur l'adresse pour la copier."); }
+    } }, navigator.share ? "Envoyer l'adresse" : "Copier l'adresse"));
+}
+function options() {
+  const o = (t, s, onclick, cl = "") => h("button.option" + cl, { onclick }, h("b", t), h("small", s));
+  return [diagnostic(), h("div.options",
+    o("Reconnecter", "Relancer la liaison maintenant", () => { F.close(); M?.ouvrir(); }),
+    o("Scanner un code", "Lier un PC, ou refaire le lien", () => { F.close(); setTimeout(scanner); }),
+    o("Saisir un code", "Si la caméra ne marche pas", saisirCode),
+    o("Image du moniteur", "Qualité et consommation d'Internet", choixImage),
+    o("Aide", "Vérifier point par point, installer le PC", aide),
+    o("Se déconnecter", "Revenir à la liste des PC, le lien est gardé", () => { F.close(); accueil(); }),
+    o("Délier cet appareil", "Effacer le lien avec ce PC", delier, ".rouge"))];
+}
+$("#b-machine").onclick = $("#b-options").onclick = () =>
+  feuille("Options", h("p", $("#nom-machine").textContent + (pret && S.delai ? ` : ${S.delai} ms aller-retour` : "")), ...options());
+$("#aide-accueil").onclick = aide;
 
 async function charger() {
   try {
@@ -220,7 +270,7 @@ async function charger() {
     S.profils = prf.profiles; S.profil = prf.currentProfileName;
     S.live = chrono(live); S.rec = chrono(rec); S.cam = cam ? cam.outputActive : null; S.kinds = k.inputKinds;
     S.tampon = await q("GetReplayBufferStatus").then((r) => r.outputActive).catch(() => null);
-    pret = true;
+    pret = true; etape = "pret"; rDiag();
     document.body.dataset.lien = "pret";
     $("#absent").hidden = true; $("#plan").inert = $("#plan").hidden = false;
     $("#info-lien").textContent = S.delai ? S.delai + " ms" : "Connecté";
