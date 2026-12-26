@@ -1,0 +1,14 @@
+{
+  "name": "oregie",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Télécommande OBS à distance, pour téléphone et tablette",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "prepare-fichiers": "node scripts/build.mjs" },
+  "devDependencies": {
+    "@fontsource/barlow": "^5",
+    "@fontsource/barlow-condensed": "^5",
+    "jsqr": "^1",
+    "qrcode-generator": "^2",
+    "wrangler": "^4"
+  }
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orégie View · panneau OBS</title>
+<link rel="stylesheet" href="obs.css">
+</head>
+<body>
+<main>
+  <ul class="etat">
+    <li id="e-obs"><i></i><span>OBS</span><b></b></li>
+    <li id="e-net"><i></i><span>Internet</span><b></b></li>
+    <li id="e-tel"><i></i><span>Télécommandes</span><b></b></li>
+  </ul>
+
+  <form id="f-obs" hidden>
+    <p>Dans OBS : menu <b>Outils</b>, puis <b>Paramètres du serveur WebSocket</b>. Coche « Activer le serveur WebSocket », puis « Afficher les informations de connexion » pour copier le mot de passe.</p>
+    <label>Mot de passe du serveur <input id="mdp" type="password" autocomplete="off"></label>
+    <label>Port <input id="port" inputmode="numeric" value="4455"></label>
+    <button>Connecter à OBS</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="petit" id="secours" hidden>OBS est bien réglé mais ça ne passe pas ? <a href="/panneau-obs.html">Télécharge le panneau en fichier</a> et ouvre-le à la place de cette adresse (voir le guide).</p>
+  </form>
+
+  <section id="liaison" hidden>
+    <h2>Lier un téléphone ou une tablette</h2>
+    <button id="voir" class="sec">Afficher le code</button>
+    <div id="code-zone" hidden>
+      <div id="qr"></div>
+      <output id="code"></output>
+      <p class="petit">Dans l'app Orégie View, touche « Scanner le code ». Ce code donne le contrôle de ton OBS : ne le montre pas à l'écran.</p>
+    </div>
+  </section>
+
+  <details id="reglages">
+    <summary>Réglages</summary>
+    <label>Nom de cette machine <input id="nom" maxlength="30"></label>
+    <button id="revoquer" class="sec" type="button">Délier tous les appareils</button>
+    <button id="reglage-obs" class="sec" type="button">Changer le mot de passe OBS</button>
+  </details>
+</main>
+<script src="vendor/qrcode.js"></script>
+<script src="shared.js"></script>
+<script src="obs.js"></script>
+</body>
+</html>

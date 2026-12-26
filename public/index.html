@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Orégie View</title>
+<meta name="description" content="Télécommande OBS à distance">
+<meta name="theme-color" content="#191a1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orégie View">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<section id="accueil" hidden>
+  <div class="accueil">
+    <h1>Orégie View</h1>
+    <p class="chapo">Ton OBS, piloté depuis ce téléphone ou cette tablette, où que tu sois.</p>
+    <div id="machines"></div>
+    <button id="scanner" class="plein">Scanner le code</button>
+    <form id="f-code">
+      <label for="saisie">Ou saisis le code affiché dans OBS</label>
+      <div class="rang"><input id="saisie" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"><button>Lier</button></div>
+      <p class="err" id="err-code" role="alert"></p>
+    </form>
+    <p class="note" id="note-ios" hidden>Sur iPhone et iPad, installe d'abord l'app : bouton Partager, puis « Sur l'écran d'accueil ». Ouvre ensuite Orégie View depuis son icône et scanne le code : c'est là qu'il sera mémorisé.</p>
+    <button id="installer" class="lien" hidden>Installer l'app sur cet appareil</button>
+  </div>
+</section>
+
+<div id="regie" hidden>
+  <header>
+    <button id="b-machine" aria-label="Changer de machine"><i id="voyant"></i><span><b id="nom-machine"></b><small id="info-lien"></small></span></button>
+    <div id="chronos"></div>
+  </header>
+
+  <div id="absent" hidden><h2></h2><p></p><button class="sec">Réessayer</button></div>
+
+  <div id="plan">
+    <section id="moniteurs" aria-label="Moniteurs">
+      <div id="choix-moniteur" class="segments" hidden>
+        <button data-m="prev">Aperçu</button><button data-m="prog">Antenne</button>
+      </div>
+      <div id="ecrans">
+        <figure class="mon prev" id="mon-prev"><div class="cadre"><img alt="Aperçu"><div class="calque"></div><em></em></div><figcaption><span>Aperçu</span><b></b></figcaption></figure>
+        <figure class="mon prog" id="mon-prog"><div class="cadre"><img alt="Antenne"><div class="calque"></div><em></em></div><figcaption><span>Antenne</span><b></b></figcaption></figure>
+      </div>
+      <div id="envoi" hidden><button id="b-envoyer">Envoyer à l'antenne</button></div>
+    </section>
+
+    <section class="panneau" id="p-scenes" aria-label="Scènes"></section>
+    <section class="panneau" id="p-elements" aria-label="Éléments"></section>
+    <section class="panneau" id="p-audio" aria-label="Audio"></section>
+    <section class="panneau" id="p-direct" aria-label="Direct"></section>
+  </div>
+
+  <nav aria-label="Panneaux">
+    <button data-p="scenes">Scènes</button><button data-p="elements">Éléments</button><button data-p="audio">Audio</button><button data-p="direct">Direct</button>
+  </nav>
+</div>
+
+<dialog id="feuille"></dialog>
+<div id="bulles" role="status" aria-live="polite"></div>
+
+<script src="shared.js"></script>
+<script src="lien.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
