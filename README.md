@@ -18,7 +18,7 @@ Depuis un PC avec Node.js, on peut aussi faire `npm install`, puis `npx wrangler
 
 Il faut Windows 10 ou 11 et OBS 28 ou plus récent.
 
-1. Lance `OregieView.exe`. Le programme se copie dans ton dossier utilisateur, sans droits administrateur, et démarrera avec Windows. Il n'est pas signé : si Windows affiche un avertissement, « Informations complémentaires », puis « Exécuter quand même ».
+1. Télécharge `OregieView.exe` sur `https://ADRESSE-DU-RELAIS/telecharger` et lance-le. Le programme se copie dans ton dossier utilisateur, sans droits administrateur, et démarrera avec Windows. Il n'est pas signé : si Windows affiche un avertissement, « Informations complémentaires », puis « Exécuter quand même ».
 2. Une page de réglages s'ouvre (`http://127.0.0.1:4466`, visible seulement sur ce PC). Orégie View lit lui-même le mot de passe du serveur WebSocket dans les réglages d'OBS. Si l'accès est éteint, ferme OBS et clique « Activer l'accès dans OBS ».
 3. Ferme la page. Tout continue en arrière-plan. Pour la retrouver : menu Démarrer, « Orégie View ».
 
@@ -28,7 +28,7 @@ Sur Mac ou Linux, on peut encore utiliser l'ancien panneau : dans OBS, **Docks >
 
 ## 3. Installer sur le téléphone et la tablette
 
-- **Android** : installe `OregieView.apk` (voir « Application Android »), ou ouvre l'adresse dans Chrome, puis « Installer l'app ».
+- **Android** : télécharge `OregieView.apk` sur `https://ADRESSE-DU-RELAIS/telecharger`, ou ouvre l'adresse dans Chrome, puis « Installer l'app ».
 - **iPhone / iPad** : ouvre l'adresse dans Safari, Partager, « Sur l'écran d'accueil ». Ouvre ensuite Orégie View **depuis son icône**, et seulement là, scanne le code.
 
 Sur le PC, « Afficher le code » ; dans l'app, « Scanner le code ». C'est mémorisé des deux côtés.
@@ -53,6 +53,8 @@ Le dossier `android/` contient l'application. Elle affiche les écrans du relais
 L'adresse du relais est dans `android/res/values/valeurs.xml`. Si elle change, il faut refaire l'APK avec `android/construire.sh`, avec la même clé de signature. Cette clé n'est pas dans le dépôt et ne doit jamais y être.
 
 ## Pour un développeur
+
+Après avoir refait l'exe ou l'APK, copie-le dans `public/fichiers/` pour la page de téléchargement.
 
 `pc/` : programme Windows (Go), `pc/construire.sh` pour le fabriquer. `src/worker.js` : relais et images envoyées (Durable Object). `public/obs.*` : panneau OBS, avec la liste des commandes permises. `public/app.*` et `lien.js` : télécommande.
 Après une modification de `public/obs.*` ou `shared.js` : `npm run prepare-fichiers`.

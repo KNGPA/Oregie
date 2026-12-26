@@ -5,3 +5,11 @@
   Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
 /sw.js
   Cache-Control: no-cache
+/fichiers/OregieView.exe
+  Content-Type: application/octet-stream
+  Content-Disposition: attachment; filename="OregieView.exe"
+  Cache-Control: no-cache
+/fichiers/OregieView.apk
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment; filename="OregieView.apk"
+  Cache-Control: no-cache

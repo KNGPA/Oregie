@@ -6,3 +6,5 @@ node_modules
 *.idsig
 *.exe
 *.syso
+!public/fichiers/OregieView.exe
+!public/fichiers/OregieView.apk
