@@ -59,7 +59,7 @@ h1{font:600 52px/1 "Barlow Condensed",sans-serif}
 #saisie{font-variant-numeric:tabular-nums}
 
 /* régie : téléphone en portrait d'abord */
-#regie{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#regie{position:fixed;inset:0;overflow:clip;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 12px;flex:none;min-height:52px}
 #b-machine{background:none;border:0;display:flex;align-items:center;gap:10px;text-align:left;min-height:44px;min-width:0;padding:0}
 #b-machine span{min-width:0}#b-machine b,#b-machine small{display:block;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -168,11 +168,20 @@ dialog::backdrop{background:#000a}
   nav{display:none}
   .panneau{display:grid;border-top:1px solid var(--touche)}
   #plan{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr) minmax(290px,.8fr);grid-template-areas:"mon mon el" "sc au di"}
+  #plan{overflow:clip}#moniteurs{padding-top:4px}.panneau{min-width:0}
+  /* la liste d'éléments défile dans sa colonne : sa longueur ne doit jamais pousser les scènes */
+  #p-elements{height:0;min-height:100%}
   #moniteurs{grid-area:mon}#p-scenes{grid-area:sc}#p-audio{grid-area:au;border-left:1px solid var(--touche)}#p-elements{grid-area:el;border:0;border-left:1px solid var(--touche)}
   #p-direct{grid-area:di;border-left:1px solid var(--touche)}
   .mon{width:min(100%,calc(46dvh * var(--ratio)))}#ecrans.deux{grid-template-columns:1fr 1fr}
   dialog{margin:auto;border-radius:14px}
   #bulles{bottom:20px}
+}
+/* grande tablette : éléments sur toute la hauteur, scènes au large en bas */
+@media (min-width:1100px) and (min-height:560px){
+  #plan{grid-template:auto minmax(0,1fr)/minmax(0,1.7fr) minmax(0,1.1fr) minmax(0,1fr) minmax(290px,1.2fr);grid-template-areas:"mon mon mon el" "sc au di el"}
+  #ecrans.deux .mon{width:min(100%,calc(31dvh * var(--ratio)))}
+  .touche{min-height:58px}
 }
 /* tablette en portrait (assez haute pour empiler) */
 @media (min-width:700px) and (max-width:899px) and (min-height:560px){.touches{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}dialog{margin:auto;border-radius:14px}}
